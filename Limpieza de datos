@@ -1,0 +1,41 @@
+let
+    Origen = Csv.Document(File.Contents("C:\Users\GenaroPC\Desktop\Tareagelacio\Conjunto de datos\NACIONAL.csv"),
+        [Delimiter=",", Columns=107, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+    #"Encabezados promovidos" = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+    #"Tipo cambiado" = Table.TransformColumnTypes(#"Encabezados promovidos",{
+        {"E03", type text}, {"RAMA", Int64.Type},
+        {"A111A", type number}, {"A131A", type number}, {"A211A", type number},
+        {"A700A", type number}, {"J000A", type number},
+        {"H001A", Int64.Type}, {"H001D", type number}
+    }),
+    TablasUnidas = Table.Combine({
+        AGUASCALIENTES, BAJACALIFORNIA, BAJACALIFORNIASUR, CAMPECHE, CHIAPAS,
+        CHIHUAHUA, CDMX, COAHUILA, COLIMA, DURANGO, MEXICO, GUANAJUATO,
+        GUERRERO, HIDALGO, JALISCO, MICHOACAN, MORELOS, NAYARIT, NUEVOLEON,
+        OAXACA, PUEBLA, QUERETARO, QUINTANAROO, SANLUISPOTOSI, SINALOA,
+        SONORA, TABASCO, TAMAULIPAS, TLAXCALA, VERACRUZ, YUCATAN, ZACATECAS
+    }),
+    #"Filtrado Automotriz" = Table.SelectRows(TablasUnidas, each List.Contains({
+        3361, 3363, 3336, 3359, 4841, 4842, 4931
+    }, [RAMA])),
+    #"Consultas combinadas" = Table.NestedJoin(#"Filtrado Automotriz", {"E03"}, CATALOGOESTADOS, {"E03"}, "CATALOGOESTADOS", JoinKind.LeftOuter),
+    #"Expandido Estado" = Table.ExpandTableColumn(#"Consultas combinadas", "CATALOGOESTADOS", {"Estado"}, {"Estado"}),
+    #"Columnas finales" = Table.SelectColumns(#"Expandido Estado",{
+        "Estado","E03","RAMA","A111A","A131A","A211A","A700A","J000A","H001A","H001D"
+    }),
+    #"No estados null" = Table.SelectRows(#"Columnas finales", each [E03]<>"" and [A111A]<>null),
+    #"Renombradas" = Table.RenameColumns(#"No estados null",{
+        {"Estado","Nombre del Estado"},
+        {"E03","Clave Estado"},
+        {"RAMA","Código Rama Económica"},
+        {"A111A","Producción Bruta Total)"},
+        {"A131A","Valor Agregado Censal Bruto"},
+        {"A211A","Inversión Total"},
+        {"A700A","Total de Gastos"},
+        {"J000A","Remuneraciones Totales"},
+        {"H001A","Personal Ocupado Total"},
+        {"H001D","Horas Trabajadas"}
+    }),
+    #"Tipo cambiado1" = Table.TransformColumnTypes(Renombradas,{{"Clave Estado", type text}, {"Código Rama Económica", type text}})
+in
+    #"Tipo cambiado1"
